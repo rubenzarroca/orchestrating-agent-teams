@@ -93,6 +93,15 @@ sin cumplirlo. Tú eres el PM: decides, verificas e integras. No implementas los
 | 3 | **Red-team de la spec** | 1 agente que **no ha visto la conversación** | Hallazgos con cita literal, resueltos en la spec (con commit) antes del primer builder |
 | 4 | **Tests de aceptación** | 1 `general-purpose` desde los invariantes (no un builder: a esos se les prohíbe tocarlos); aprueba el usuario | En `tests/acceptance/` (o el equivalente del repo), commiteados y en rojo. Uno por invariante y uno por cada cifra o regla de negocio (importes, cuotas, plazos) |
 | 5 | **Preflight** | Tú | Lo de abajo, comprobado de verdad, y los briefs `docs/paquetes/*.md` commiteados |
+
+**Velocidad.** El tiempo se va en lo que piensan los agentes y en encadenar fases, no en cálculo (caso real, 21-dic-2026:
+mapa 1 min, red-team 6 min, tests de aceptación 9 min, check en una máquina remota 30 s). Para acortarlo:
+- Las fases 3 y 4 van **en paralelo**, lanzadas en el mismo mensaje, y el preflight (fase 5) mientras corren. Si el
+  red-team cambia la spec, el de los tests ajusta solo lo afectado.
+- `model: "sonnet"` en lo mecánico (mapa, tests de aceptación, verificador de hallazgos); el modelo de la sesión, o
+  Opus, donde hace falta criterio (red-team, builders, revisor).
+- Integra y lanza la fase siguiente en cuanto llega cada informe; no esperes a tener todos.
+- Las máquinas remotas descargan el portátil y aceleran suites pesadas, pero no acortan el pensar de los agentes.
 | 6 | **Builders** | `subagent_type: "builder"`, un paquete cada uno | El hook `builder-check` acepta la entrega (`SubagentHandback`): árbol limpio, rama propia con commits, push y el `check.sh` de la base en verde |
 | 7 | **Revisión independiente** | `feature-dev:code-reviewer` o agente fresco, con el diff y la spec, sin tu conclusión | Hallazgos verificados y resueltos. No revisa quien escribió la spec |
 | 8 | **Integración** | Tú | CI real en verde (leyendo la línea de resumen), merge según las reglas del repo, agentes cerrados, spec y relevo al día |
