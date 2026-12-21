@@ -9,7 +9,7 @@
 | La CI del PR sale `cancelled` | Un push nuevo, aunque sea de docs, cancela la ejecución en curso por concurrencia | No empujes con la CI corriendo; vigila siempre la última ejecución, la del último SHA |
 | Un agente en idle mucho rato | Espera un job cuyo aviso se perdió | Arma tú la espera sobre el job (`gh run watch` en segundo plano) y lee la salida |
 | Un runner remoto o un recurso «sin respuesta» | No se sondeó antes de asignar | Preflight (sondear el recurso); si falla, CI del repo con un PR en borrador |
-| El auto mode no revisa una llamada a `Agent` porque «un hook cambió el input» | Un hook o plugin reescribe los parámetros del Agent tool (visto el 20-dic-2026: añadía `isolation: "worktree"`) | Repite la llamada exactamente con el input que muestra el error. Si se deniega otra vez, dilo al usuario |
+| El auto mode no revisa una llamada a `Agent` porque «un hook cambió el input» | Un hook o plugin reescribe los parámetros del Agent tool (visto el 20-dic-2026: añadía `isolation: "worktree"`) | Pon `isolation: "worktree"` explícito en la llamada: así el hook no la cambia y pasa a la primera (comprobado el 21-dic-2026). Si ya te la bloqueó, repítela exactamente con el input que muestra el error |
 | Un agente reabre decisiones tomadas | El brief no las listaba como cerradas | Sección «Decisiones tomadas (no se reabren)» en el brief |
 | Un agente quiere usar `git stash` | El stash es común a todos los worktrees y sesiones | Commit WIP; si no hay más remedio, stash con etiqueta y `apply <sha>` |
 | Los agentes siguen vivos tras acabar | No se cerraron | `TaskStop(task_id: <name>)`; compruébalo con `ListAgents` |

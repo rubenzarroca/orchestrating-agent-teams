@@ -74,8 +74,10 @@ El brief va en `docs/paquetes/<paquete>.md`, commiteado en la rama base. La llam
 ```
 subagent_type: builder
 name: <a1-api>            (para poder continuarlo con SendMessage)
-isolation: worktree       (si es el repo de la sesión; si no, trabaja en el worktree <ruta> que has creado tú)
-prompt: Eres el builder del paquete A1. Lee entero docs/paquetes/A1.md (en tu worktree) y cúmplelo. Tu worktree es <ruta>.
+isolation: worktree       (ponlo siempre explícito; el worktree sale del repo de la sesión)
+prompt: Eres el builder del paquete A1. En tu worktree aislado, lo primero:
+        git fetch -q origin && git checkout -q -B <rama-A1> origin/<base>
+        Luego lee entero docs/paquetes/A1.md y cúmplelo. Sube con git push -u origin HEAD.
 ```
 
 Contenido de `docs/paquetes/A1.md`:

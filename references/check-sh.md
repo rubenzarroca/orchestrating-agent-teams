@@ -80,16 +80,27 @@ real queda en `exit_code`.
 
 ```bash
 # dentro de .claude/check.sh, después de la guarda de tests/acceptance/
-out=$(mktemp -d)            # fuera del repo: una carpeta de salida dentro ensucia el árbol y el hook bloquea
-rc run --profile <perfil> --need-gb 8 --git --in . --out "$out" -- \
-  sh -c 'uv sync -q && uv run pytest -q tests/test_<paquete>.py tests/acceptance/' || true
-codigo=$(cat "$out"/*/exit_code 2>/dev/null | tr -d '\r')
-cat "$out"/*/log.txt 2>/dev/null | tail -40
+codigo=""
+lanzar() {
+  out=$(mktemp -d)          # fuera del repo: una carpeta de salida dentro ensucia el árbol y el hook bloquea
+  rc run --profile <perfil> --need-gb 8 --git --in . --out "$out" -- \
+    sh -c 'uv run --locked pytest -q tests/test_<paquete>.py tests/acceptance/' || true
+  f=$(find "$out" -name exit_code | head -1)      # con --out, rc no lo deja en "$out"/<id>/: búscalo
+  if [ -n "$f" ]; then codigo=$(tr -d '\r' < "$f"); fi
+  l=$(find "$out" -name log.txt | head -1)
+  if [ -n "$l" ]; then tail -40 "$l"; fi
+  rm -rf "$out"
+}
+lanzar
+if [ -z "$codigo" ]; then sleep 10; lanzar; fi     # el sondeo falla a ratos por Wi-Fi: un reintento, no más
 [ "$codigo" = "0" ] || { echo "FAILED: tests remotos con exit '${codigo:-sin resultado}'"; exit 1; }
+echo OK
 ```
 
 - Nunca te fíes solo del código de salida del lanzador: lee el `exit_code` del job.
-- Si no hay `exit_code`, el job no llegó a correr (máquinas sin hueco o inalcanzables): falla, no lo des por bueno.
+- Si no hay `exit_code`, el job no llegó a correr (máquinas sin hueco o inalcanzables): reintenta una vez y, si
+  sigue sin resultado, falla. No lo des por bueno. (Visto el 21-dic-2026: un sondeo dijo «ninguna responde» y el
+  siguiente, segundos después, vio las dos máquinas libres.)
 - Sondea las máquinas en el preflight (`rc flota status`). Fuera de su red, el check fallará en todos los builders.
 - `.env` y credenciales, nunca al lanzador: que estén en `.gitignore` (con `--git` no viajan).
 - Lo que use Docker en la máquina remota: `--memory` en cada contenedor y sin puertos fijos.

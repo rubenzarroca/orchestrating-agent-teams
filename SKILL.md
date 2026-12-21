@@ -110,8 +110,10 @@ Plantilla en `references/prompt-templates.md` § Red-team.
   subidos en la rama base. El check corre los tests del paquete más los de aceptación, y falla si
   `tests/acceptance/` ha cambiado. El hook corre el `check.sh` **de la base**, no el de la rama del builder, y
   bloquea si el builder toca esos dos ficheros (plantilla en `references/check-sh.md`). Sin check, el hook solo avisa.
-- Un worktree y una rama por builder (`isolation: "worktree"` si es el repo de la sesión; si es otro repo,
-  `git worktree add` tuyo). Nunca «zonas de ficheros» dentro de un mismo worktree.
+- Un worktree y una rama por builder, con `isolation: "worktree"` explícito. El worktree sale del repo de la
+  sesión (tu `cwd`), y desde él el agente **no puede** usar git en otra carpeta: el harness lo bloquea (visto el
+  21-dic-2026). Así que el brief empieza con `git checkout -B <rama> origin/<base>` dentro de su worktree, no con
+  «trabaja en <ruta>». Nunca «zonas de ficheros» dentro de un mismo worktree.
 - Los recursos asignados, sondeados de verdad: la máquina o el runner remoto, la cuota de CI, las credenciales de test. Si el runner
   no responde, la CI del repo (PR en borrador) desde el principio.
 - Si hay máquinas remotas, la parte pesada del `check.sh` (suite, build, Docker) corre allí y los builders siguen en
