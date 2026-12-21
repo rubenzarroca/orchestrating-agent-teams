@@ -71,6 +71,29 @@ echo OK
 
 `"$BASE"...HEAD` (tres puntos) compara desde el punto donde la rama salió de la BASE: solo cuenta lo del builder.
 
+## Tests pesados en máquinas remotas (para no cargar el portátil)
+
+Los builders piensan y editan en local, pero lo pesado de su check (suite, build, Docker, navegador headless) corre
+fuera con un lanzador remoto. El ejemplo usa `rc run`, que sube el árbol, corre el comando y deja `exit_code` y
+`log.txt` en `--out`. Comprobado el 21-dic-2026: `rc` sale con 1 si el job falla, sea cual sea su código, y el código
+real queda en `exit_code`.
+
+```bash
+# dentro de .claude/check.sh, después de la guarda de tests/acceptance/
+out=$(mktemp -d)            # fuera del repo: una carpeta de salida dentro ensucia el árbol y el hook bloquea
+rc run --profile <perfil> --need-gb 8 --git --in . --out "$out" -- \
+  sh -c 'uv sync -q && uv run pytest -q tests/test_<paquete>.py tests/acceptance/' || true
+codigo=$(cat "$out"/*/exit_code 2>/dev/null | tr -d '\r')
+cat "$out"/*/log.txt 2>/dev/null | tail -40
+[ "$codigo" = "0" ] || { echo "FAILED: tests remotos con exit '${codigo:-sin resultado}'"; exit 1; }
+```
+
+- Nunca te fíes solo del código de salida del lanzador: lee el `exit_code` del job.
+- Si no hay `exit_code`, el job no llegó a correr (máquinas sin hueco o inalcanzables): falla, no lo des por bueno.
+- Sondea las máquinas en el preflight (`rc flota status`). Fuera de su red, el check fallará en todos los builders.
+- `.env` y credenciales, nunca al lanzador: que estén en `.gitignore` (con `--git` no viajan).
+- Lo que use Docker en la máquina remota: `--memory` en cada contenedor y sin puertos fijos.
+
 ## Si los tests necesitan infraestructura que no hay en local
 
 Por ejemplo una base de datos o Docker que no caben en el portátil. Entonces el check espera a la CI del commit exacto y lee la línea

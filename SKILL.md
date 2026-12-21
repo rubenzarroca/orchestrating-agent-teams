@@ -114,6 +114,9 @@ Plantilla en `references/prompt-templates.md` § Red-team.
   `git worktree add` tuyo). Nunca «zonas de ficheros» dentro de un mismo worktree.
 - Los recursos asignados, sondeados de verdad: la máquina o el runner remoto, la cuota de CI, las credenciales de test. Si el runner
   no responde, la CI del repo (PR en borrador) desde el principio.
+- Si hay máquinas remotas, la parte pesada del `check.sh` (suite, build, Docker) corre allí y los builders siguen en
+  local: el portátil no se carga y el hook, los permisos y los avisos de fin siguen igual (`references/check-sh.md`
+  § Tests pesados en máquinas remotas). Esto no descarga la memoria del PM; eso lo hacen los agentes efímeros.
 - Los secretos y la infraestructura que sean del usuario, pedidos ya, en paralelo, no al final.
 
 **Fase 6: builders.**
