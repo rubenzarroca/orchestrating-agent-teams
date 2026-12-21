@@ -19,7 +19,7 @@ La **BASE** es la ref que pone `.claude/base` (por ejemplo `origin/feat/integrac
 2. que no esté en main, master ni HEAD suelto, y que tenga al menos un commit propio frente a la BASE;
 3. que exista `origin/<rama>` y la rama no vaya por delante de él. No usa `@{u}`: con
    `git worktree add -b x <wt> origin/main` el upstream queda en `origin/main` y daría falsos bloqueos;
-4. que no haya tocado `.claude/check.sh`, `.claude/base` ni `scripts/check.sh` frente a la BASE;
+4. que no haya tocado `.claude/check.sh`, `.claude/base`, `scripts/check.sh` ni los briefs `docs/paquetes/` frente a la BASE;
 5. que el `check.sh` **de la BASE** (`git show BASE:.claude/check.sh`) salga con 0. Lo corre en el repo del builder,
    con `CHECK_BASE` exportada. Si tarda más de 1500 s, mata el árbol entero de procesos y bloquea. Si no hay check en
    la BASE, solo avisa al usuario.
@@ -35,7 +35,7 @@ Hechos verificados el 20-dic-2026 con una sonda real:
 - los hooks de `settings.json` saltan en todas las sesiones de la máquina, de ahí el matcher por tipo de agente;
 - `run-py.sh` convierte cualquier fallo en exit 1, por eso se bloquea por JSON y no con exit 2.
 
-Tests: `uv run --no-project --with pytest pytest ~/.claude/hooks/builder-check/test_builder_check.py` (24, en verde).
+Tests: `uv run --no-project --with pytest pytest ~/.claude/hooks/builder-check/test_builder_check.py` (25, en verde).
 Prueba real con un `builder` de verdad (`haiku`, repo de prueba): la primera entrega se denegó por
 árbol sucio, rama sin subir y sin commits propios; el builder hizo commit y push; la segunda entrega pasó con el
 `check.sh` de la base en verde.

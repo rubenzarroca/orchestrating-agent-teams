@@ -69,11 +69,18 @@ El usuario aprueba la lista antes de lanzar los builders. Desde ese momento, `ch
 
 ## Builder (fase 6)
 
+El brief va en `docs/paquetes/<paquete>.md`, commiteado en la rama base. La llamada queda así:
+
 ```
 subagent_type: builder
 name: <a1-api>            (para poder continuarlo con SendMessage)
 isolation: worktree       (si es el repo de la sesión; si no, trabaja en el worktree <ruta> que has creado tú)
+prompt: Eres el builder del paquete A1. Lee entero docs/paquetes/A1.md (en tu worktree) y cúmplelo. Tu worktree es <ruta>.
+```
 
+Contenido de `docs/paquetes/A1.md`:
+
+```markdown
 Eres el builder del paquete **<A1>** de <feature>. Trabajas SOLO en <worktree> (rama <rama>).
 **Lee primero, entero:** <spec> §<…> y la fila <A1> de «Paquetes y DoD» (tu DoD).
 **Contexto verificado (fichero:línea):** <hechos del mapa: funciones que reutilizar, patrones que copiar, tests y

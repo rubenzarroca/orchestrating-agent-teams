@@ -41,7 +41,15 @@ dura toda la tarea; el de un subagente se tira al acabar.
   rama, SHA, estado del check, decisiones). Al compactar se pierde lo dicho en el chat, no lo commiteado.
 - **Lo que no puede romperse va en un control, no en una frase**: un «no hagas push a main» en el chat se olvida al
   compactar; un hook, una deny rule o la CI, no.
-- Los briefs apuntan a ficheros (spec §, fichero:línea) en vez de pegar su contenido.
+- **Presupuesto de contexto del PM: ~40 %.** Mira `/context` (o el aviso de contexto) al cerrar cada fase. Si
+  pasas de ~40 %, antes de seguir vuelca el estado al tablero, commitea y compacta (o abre sesión nueva, que arranca
+  leyendo el tablero, la spec y los briefs). Por encima, el PM coordina peor justo en la integración, que es lo más
+  delicado.
+- **Briefs como fichero, uno por paquete**: `docs/paquetes/<paquete>.md` (por ejemplo `docs/paquetes/A1.md`),
+  commiteado en la rama base antes de lanzar al builder. El prompt del `Agent` solo dice «lee
+  `docs/paquetes/A1.md` y cúmplelo». Así el brief sobrevive a la compactación, el usuario puede revisarlo y un
+  builder relanzado lee exactamente lo mismo. Los briefs apuntan a ficheros (spec §, fichero:línea) en vez de pegar
+  su contenido.
 
 ## 2. Las herramientas que existen hoy
 
@@ -84,7 +92,7 @@ sin cumplirlo. Tú eres el PM: decides, verificas e integras. No implementas los
 | 2 | **Spec** | Tú | Fichero en el repo, commiteado (plantilla en `references/prompt-templates.md` § Spec): recorrido, invariantes, contratos con ejemplos JSON, datos, DoD por paquete y fuera de alcance |
 | 3 | **Red-team de la spec** | 1 agente que **no ha visto la conversación** | Hallazgos con cita literal, resueltos en la spec (con commit) antes del primer builder |
 | 4 | **Tests de aceptación** | 1 `general-purpose` desde los invariantes (no un builder: a esos se les prohíbe tocarlos); aprueba el usuario | En `tests/acceptance/` (o el equivalente del repo), commiteados y en rojo. Uno por invariante y uno por cada cifra o regla de negocio (importes, cuotas, plazos) |
-| 5 | **Preflight** | Tú | Lo de abajo, comprobado de verdad |
+| 5 | **Preflight** | Tú | Lo de abajo, comprobado de verdad, y los briefs `docs/paquetes/*.md` commiteados |
 | 6 | **Builders** | `subagent_type: "builder"`, un paquete cada uno | El hook `builder-check` acepta la entrega (`SubagentHandback`): árbol limpio, rama propia con commits, push y el `check.sh` de la base en verde |
 | 7 | **Revisión independiente** | `feature-dev:code-reviewer` o agente fresco, con el diff y la spec, sin tu conclusión | Hallazgos verificados y resueltos. No revisa quien escribió la spec |
 | 8 | **Integración** | Tú | CI real en verde (leyendo la línea de resumen), merge según las reglas del repo, agentes cerrados, spec y relevo al día |
@@ -111,8 +119,9 @@ Plantilla en `references/prompt-templates.md` § Red-team.
 **Fase 6: builders.**
 - **Como mucho 3 builders a la vez**, y nunca dos sobre los mismos ficheros. Lo dependiente va en secuencia: el
   siguiente arranca cuando el anterior está integrado.
-- Brief con la plantilla (`references/prompt-templates.md` § Builder): hechos fichero:línea, decisiones que no se
-  reabren, alcance, comando de tests y formato del informe, con `REPO:` en la última línea.
+- Brief en `docs/paquetes/<paquete>.md`, con la plantilla (`references/prompt-templates.md` § Builder): hechos
+  fichero:línea, decisiones que no se reabren, alcance, comando de tests y formato del informe, con `REPO:` en la
+  última línea. Commiteado y subido en la base; los builders no lo editan (el hook protege `docs/paquetes/`).
 - El DoD no va en el brief como «corre los tests»: lo hace cumplir el hook.
 - Cuando un builder se desvía con razón, corrige la spec primero (commit) y avisa a los demás afectados.
 - Un informe sin la salida real del check se devuelve, aunque diga «hecho».
