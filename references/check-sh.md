@@ -71,6 +71,20 @@ echo OK
 
 `"$BASE"...HEAD` (tres puntos) compara desde el punto donde la rama salió de la BASE: solo cuenta lo del builder.
 
+**Con builders en paralelo, cada rama corre solo la aceptación de su paquete.** Los tests de aceptación de los otros
+paquetes siguen en rojo hasta que entren, y el hook bloquearía a todos (caso real, 21-dic-2026: los dos builders
+bloqueados por los tests del otro). Elige los ficheros por lo que toca la rama:
+
+```bash
+cambiados=$(git diff --name-only "$BASE"...HEAD)
+acept=""
+if grep -qE '^(rc/|config\.toml)' <<<"$cambiados"; then acept="$acept tests/acceptance/test_a1.py"; fi
+if grep -qE '^(node/|README\.md)' <<<"$cambiados"; then acept="$acept tests/acceptance/test_a2.py"; fi
+uv run --locked pytest -q --ignore=tests/acceptance $acept
+```
+
+La aceptación entera se corre al integrar (fase 8).
+
 ## Tests pesados en máquinas remotas (para no cargar el portátil)
 
 Los builders piensan y editan en local, pero lo pesado de su check (suite, build, Docker, navegador headless) corre
