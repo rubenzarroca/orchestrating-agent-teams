@@ -29,6 +29,20 @@ en un hook y en un revisor que no ha visto la conversación. El brief es la capa
 
 Si la respuesta es «tú mismo» o «subagentes», dilo y no montes equipo. Detalle en `references/decision-framework.md`.
 
+## 1 bis. El PM y su contexto (contra el context rot)
+
+La sesión con el usuario es el PM: decide, reparte, verifica e integra. Su contexto es lo más caro de la tarea, porque
+dura toda la tarea; el de un subagente se tira al acabar.
+- **Agentes efímeros**: un `Agent` nuevo por paquete o por pregunta, y `TaskStop` al entregar. `SendMessage` solo
+  para corregir el mismo paquete; nunca para encadenarle otro trabajo a un agente con el contexto ya cargado.
+- **El PM no lee volcados.** Leer código, logs o docs largos lo hace un Explore que devuelve hechos con fichero:línea.
+  Tú lees diffs, líneas de resumen de tests y capturas.
+- **El estado vive en ficheros, no en la conversación**: la spec y un tablero en el relevo del repo (paquete, agente,
+  rama, SHA, estado del check, decisiones). Al compactar se pierde lo dicho en el chat, no lo commiteado.
+- **Lo que no puede romperse va en un control, no en una frase**: un «no hagas push a main» en el chat se olvida al
+  compactar; un hook, una deny rule o la CI, no.
+- Los briefs apuntan a ficheros (spec §, fichero:línea) en vez de pegar su contenido.
+
 ## 2. Las herramientas que existen hoy
 
 Comprueba siempre la descripción viva del Agent tool en tu sesión: manda sobre esta tabla (verificado el 20-dic-2026).
@@ -95,13 +109,20 @@ Plantilla en `references/prompt-templates.md` § Red-team.
 - Los secretos y la infraestructura que sean del usuario, pedidos ya, en paralelo, no al final.
 
 **Fase 6: builders.**
-- Paralelo solo entre paquetes sin ficheros comunes. Lo dependiente va en secuencia.
+- **Como mucho 3 builders a la vez**, y nunca dos sobre los mismos ficheros. Lo dependiente va en secuencia: el
+  siguiente arranca cuando el anterior está integrado.
 - Brief con la plantilla (`references/prompt-templates.md` § Builder): hechos fichero:línea, decisiones que no se
   reabren, alcance, comando de tests y formato del informe, con `REPO:` en la última línea.
 - El DoD no va en el brief como «corre los tests»: lo hace cumplir el hook.
 - Cuando un builder se desvía con razón, corrige la spec primero (commit) y avisa a los demás afectados.
+- Un informe sin la salida real del check se devuelve, aunque diga «hecho».
+
+**Fase 7: revisión.** Tres trabajos separados: un agente fresco **encuentra** (con fichero:línea), otro **verifica**
+cada hallazgo contra el código, y el builder del paquete (o uno nuevo con su brief) **arregla** los que se sostienen.
+Una ronda basta; estilo como «menor» y como mucho 5, o las rondas no acaban.
 
 **Fase 8: integración.**
+- Corre tú el check una vez más antes del merge: el hook deja pasar tras 3 bloqueos.
 - No empujes cambios de docs a un PR con la CI corriendo: la cancelan por concurrencia, aunque el workflow tenga
   `paths-ignore`, porque en un PR los paths se miden sobre todo el diff. Agrúpalos.
 - Merge propio solo donde esté autorizado (memoria del proyecto o reglas de rama). Si no, PR y se lo dejas al usuario.
@@ -136,7 +157,9 @@ nada. Plantillas en `references/prompt-templates.md`.
 6. **Briefs vagos.** Sin alcance, contexto con fichero:línea, salida, DoD y «para y explícalo si choca». → plantilla.
 7. **`git stash` sin etiqueta.** El stash se comparte entre worktrees y sesiones. → commit WIP.
 8. **Agentes sin cerrar.** Quedan vivos y gastan. → `TaskStop` al acabar.
-9. **Más de 4-5 agentes a la vez** sin Workflow: la coordinación cuesta más de lo que aporta.
+9. **Más de 3 builders a la vez** (o más de 4-5 agentes de lectura) sin Workflow: la coordinación cuesta más de lo
+   que aporta.
+10. **El PM leyendo de todo.** Su contexto se pudre y la calidad de las decisiones cae al final de la tarea. → §1 bis.
 
 ## Referencias
 

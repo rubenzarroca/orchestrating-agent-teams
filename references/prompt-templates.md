@@ -60,6 +60,8 @@ fallar hoy por la razón correcta: falta la funcionalidad, no un import roto (es
   unidad × 2 unidades = 2 × importe.
 - Uno por contrato: petición de ejemplo → respuesta y códigos de error.
 - Si hay página o UI: un e2e del flujo real en navegador headless (envío del formulario incluido).
+- Prefiere los tests difíciles de engañar: e2e, de propiedades (entradas generadas) y diferenciales (código viejo
+  frente a nuevo, en migraciones). Pocos y legibles: el usuario tiene que poder revisarlos enteros.
 No implementes nada fuera de los tests. Informe: lista de tests → invariante o regla que cubre, y salida en rojo.
 ```
 
@@ -81,7 +83,9 @@ fixtures que ya existen, versión del SDK>.
 **Tests:** `<comando rápido>` mientras iteras; `.claude/check.sh` antes de entregar (el hook lo vuelve a correr).
 **Recursos:** <runners/CI/credenciales de test: cómo, y qué NO tocar (live, secretos, despliegues)>.
 Si algo del código o de la API real choca con la spec, para y explícalo con fichero:línea y tu propuesta.
-**Informe (≤ 400 palabras):** ficheros, resumen literal de tests, SHA, desviaciones con su porqué, y en la última
+Si te falta algo que no puedes conseguir (acceso, un servicio, un test que parece mal), sube lo que tengas y di qué te
+bloquea, en vez de rodearlo. Las decisiones pequeñas son tuyas: decide y commitea según avanzas.
+**Informe (≤ 400 palabras):** ficheros, la salida real del check (copiada, no resumida), SHA, desviaciones con su porqué, y en la última
 línea `REPO: <ruta absoluta del worktree>`.
 ```
 
@@ -96,7 +100,8 @@ sensibles que se guardan o se registran, caminos de error que dejan el sistema a
 que dicen. Cada hallazgo con fichero:línea, la cita de la spec y un escenario concreto que falla. Sin estilo.
 ```
 
-Después, un segundo agente verifica cada hallazgo antes de arreglarlo: los revisores también inventan.
+Después, un segundo agente fresco verifica cada hallazgo contra el código antes de arreglarlo: los revisores también
+inventan. Arregla los que se sostienen y para ahí: una ronda. Estilo, como mucho 5 hallazgos «menor».
 
 ## Mapa de solo lectura (fase 1)
 
