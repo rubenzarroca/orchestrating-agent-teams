@@ -1,274 +1,123 @@
-# Agent Team Prompt Templates
+# Plantillas
 
-Ready-to-use prompts showing the full lifecycle: TeamCreate, Agent spawning with
-correct parameters, and shutdown. Replace `[bracketed sections]` with your specifics.
+Rellena los `<…>`. Cada plantilla de agente responde a las cinco preguntas del brief: qué rol tiene, cuál es su
+alcance, qué contexto verificado necesita, qué salida se espera y cuándo está hecho. El agente arranca sin tu
+conversación: lo que no esté escrito, no lo sabe.
 
----
+## Spec (la escribes tú, fase 2)
 
-## Pattern 1: Multi-Lens Code Review (Perspective)
+```markdown
+# <Fase/feature> · spec de construcción
+El porqué y las decisiones están en <relevo>. Si el código y esta spec no cuadran, manda la spec: se corrige aquí
+primero, con commit, y luego en el código.
 
-**Step 1 — Create team:**
-```
-TeamCreate(team_name: "code-review", description: "Multi-lens review of [module]")
-```
-
-**Step 2 — Create tasks:**
-```
-TaskCreate(title: "Security review of [module]", description: "...")
-TaskCreate(title: "Performance review of [module]", description: "...")
-TaskCreate(title: "Test coverage review of [module]", description: "...")
-```
-
-**Step 3 — Spawn reviewers** (all in parallel, using Explore since read-only):
-
-Agent 1 — Security:
-```
-Agent(
-  description: "Security review",
-  team_name: "code-review",
-  name: "security-reviewer",
-  model: "sonnet",
-  subagent_type: "Explore",
-  prompt: "You are the security reviewer for [module at path/].
-    Focus on [auth, input validation, injection, XSS].
-    Check [src/auth/, src/api/middleware/].
-    Report findings with severity ratings (critical/high/medium/low)
-    and remediation steps. When done, mark your task as completed
-    via TaskUpdate. If you find evidence relevant to performance or
-    testing, DM the relevant reviewer via SendMessage."
-)
+## 1. Recorrido        (diagrama de texto: quién llama a quién, y qué paquete construye cada paso)
+## 2. Invariantes      (I1…In: lo que nunca puede pasar; cada uno con su test)
+## 3. Contratos        (por endpoint: método, ruta, auth, petición y respuesta en JSON de ejemplo, errores con código)
+## 4. Datos            (tablas, colecciones y DocTypes con sus campos; qué NO se guarda nunca)
+## 5..n. Por componente (lo que no cabe arriba: página, UI, jobs)
+## Infra               (lo que hace el PM: DNS, secretos, despliegues)
+## Paquetes y DoD      (tabla: paquete | repo/rama | DoD verificable, con el comando o el test que lo demuestra)
+Fuera de alcance: …
 ```
 
-Agent 2 — Performance:
-```
-Agent(
-  description: "Performance review",
-  team_name: "code-review",
-  name: "perf-reviewer",
-  model: "sonnet",
-  subagent_type: "Explore",
-  prompt: "You are the performance reviewer for [module at path/].
-    Audit [DB queries, response times, memory].
-    Check [src/db/, src/services/].
-    Flag N+1 queries and unindexed lookups.
-    Report with estimated impact (high/medium/low) and optimization
-    suggestions. When done, mark your task as completed via TaskUpdate."
-)
-```
+Reglas:
+- Cada cifra de negocio cita su fuente (cláusula, campo o función).
+- Cada nombre de API sale de los tipos instalados, no de memoria.
+- Los ejemplos tienen que ser válidos: identificadores con su dígito de control correcto, JSON que parsea.
 
-Agent 3 — Test Coverage:
-```
-Agent(
-  description: "Test coverage review",
-  team_name: "code-review",
-  name: "test-reviewer",
-  model: "sonnet",
-  subagent_type: "Explore",
-  prompt: "You are the test coverage reviewer for [module].
-    Validate coverage for [critical paths].
-    Check [tests/]. Report untested edge cases and missing
-    integration tests with priority. When done, mark your task
-    as completed via TaskUpdate."
-)
-```
-
-**Step 4 — After all complete, synthesize and shut down:**
-```
-SendMessage(to: "security-reviewer", message: { type: "shutdown_request" })
-SendMessage(to: "perf-reviewer", message: { type: "shutdown_request" })
-SendMessage(to: "test-reviewer", message: { type: "shutdown_request" })
-TeamDelete()
-```
-
----
-
-## Pattern 2: Parallel Module Development (Throughput)
-
-**Step 1 — Create team:**
-```
-TeamCreate(team_name: "feature-build", description: "Build [feature name]")
-```
-
-**Step 2 — Create tasks:**
-```
-TaskCreate(title: "API endpoints", description: "Implement [endpoints] in src/api/")
-TaskCreate(title: "Frontend components", description: "Build [components] in src/frontend/")
-TaskCreate(title: "Test suite", description: "Write tests in tests/")
-```
-
-**Step 3 — Spawn implementers** (general-purpose with plan approval for safety):
+## Red-team de la spec (fase 3)
 
 ```
-Agent(
-  description: "API layer implementation",
-  team_name: "feature-build",
-  name: "api-dev",
-  model: "sonnet",
-  mode: "plan",
-  prompt: "You own src/api/[feature]/ and src/db/migrations/ exclusively.
-    Do not touch any other directory. Implement [endpoints].
-    Contract: [request/response shapes].
-    Present your implementation plan first and wait for approval.
-    When done, mark your task as completed via TaskUpdate."
-)
+subagent_type: general-purpose (sin contexto previo; NO un fork)
+
+Eres revisor adversarial de una spec que van a construir varios agentes. No has visto cómo se escribió, y es a
+propósito. No propongas diseño: busca lo que hará fallar la construcción o el negocio. Lee:
+- la spec: <ruta>
+- la fuente de negocio: <contrato/plantilla/función que fija importes y reglas, con ruta>
+- el SDK instalado: <ruta a site-packages/<lib> o node_modules/<lib>> (versión <x>)
+
+Comprueba y devuelve cada hallazgo con CITA LITERAL de la spec y de la fuente:
+1. Cada número o regla de cobro → ¿coincide con la fuente? (cantidades, multiplicadores, IVA, redondeos, plazos).
+2. Texto vs ejemplos: ¿dicen lo mismo? (máscaras, formatos, JSON; ¿son válidos los ejemplos?)
+3. Cada nombre de API, parámetro o evento → ¿existe tal cual en los tipos instalados? (grep, cita fichero:línea).
+4. Cabeceras y políticas transversales (CSP, Referrer-Policy, CORS, cookies, auth, rate limit) cruzadas con cada
+   flujo del recorrido: ¿alguna rompe un flujo en un navegador o cliente real?
+5. Invariantes: ¿alguno se contradice con un contrato o no tiene forma de comprobarse?
+Formato: tabla | # | severidad (bloquea / corrige / menor) | cita spec | cita fuente | por qué falla |.
+Sin hallazgos de estilo. Si algo no lo puedes comprobar, dilo y di qué haría falta.
 ```
 
-```
-Agent(
-  description: "Frontend implementation",
-  team_name: "feature-build",
-  name: "frontend-dev",
-  model: "sonnet",
-  mode: "plan",
-  prompt: "You own src/frontend/[feature]/ exclusively.
-    Do not touch any other directory. Build [components].
-    Mock API using this contract: [shapes]. Follow existing patterns
-    in src/frontend/settings/ for layout.
-    Present your implementation plan first and wait for approval.
-    When done, mark your task as completed via TaskUpdate."
-)
-```
+## Tests de aceptación (fase 4)
 
 ```
-Agent(
-  description: "Test suite",
-  team_name: "feature-build",
-  name: "test-dev",
-  model: "sonnet",
-  prompt: "You own tests/[feature]/ exclusively.
-    Do not touch any other directory. Cover [critical paths].
-    Write unit + integration tests.
-    When done, mark your task as completed via TaskUpdate."
-)
+subagent_type: general-purpose   (no builder: a los builders se les prohíbe tocar tests/acceptance; worktree propio, rama <base>)
+
+Escribe los tests de aceptación de <spec>, ANTES de que exista el código. Van en <tests/acceptance/…> y deben
+fallar hoy por la razón correcta: falta la funcionalidad, no un import roto (eso se arregla con stubs mínimos).
+- Uno por invariante (I1…In).
+- Uno por cada cifra o regla de negocio, con el valor esperado calculado a mano desde <fuente>. Ejemplo: cuota por
+  unidad × 2 unidades = 2 × importe.
+- Uno por contrato: petición de ejemplo → respuesta y códigos de error.
+- Si hay página o UI: un e2e del flujo real en navegador headless (envío del formulario incluido).
+No implementes nada fuera de los tests. Informe: lista de tests → invariante o regla que cubre, y salida en rojo.
 ```
 
----
+El usuario aprueba la lista antes de lanzar los builders. Desde ese momento, `check.sh` falla si cambia `tests/acceptance/`.
 
-## Pattern 3: Competing Hypotheses — Debugging (Perspective)
-
-**Step 1 — Create team:**
-```
-TeamCreate(team_name: "bug-investigation", description: "Root cause analysis for [bug]")
-```
-
-**Step 2 — Spawn investigators** (Explore type since this is investigation):
+## Builder (fase 6)
 
 ```
-Agent(
-  description: "Investigate hypothesis A",
-  team_name: "bug-investigation",
-  name: "investigator-a",
-  model: "sonnet",
-  subagent_type: "Explore",
-  prompt: "You are investigating the hypothesis: [e.g., Race condition in WebSocket handler].
-    Gather EVIDENCE (logs, traces, code paths). Not speculation — evidence.
-    Message other investigators via SendMessage when you find something that
-    supports or refutes their theory. Rate your hypothesis:
-    CONFIRMED / LIKELY / INCONCLUSIVE / REFUTED.
-    When done, mark your task as completed via TaskUpdate."
-)
+subagent_type: builder
+name: <a1-api>            (para poder continuarlo con SendMessage)
+isolation: worktree       (si es el repo de la sesión; si no, trabaja en el worktree <ruta> que has creado tú)
+
+Eres el builder del paquete **<A1>** de <feature>. Trabajas SOLO en <worktree> (rama <rama>).
+**Lee primero, entero:** <spec> §<…> y la fila <A1> de «Paquetes y DoD» (tu DoD).
+**Contexto verificado (fichero:línea):** <hechos del mapa: funciones que reutilizar, patrones que copiar, tests y
+fixtures que ya existen, versión del SDK>.
+**Decisiones tomadas (no se reabren):** <lista>.
+**Fuera de tu alcance:** <ficheros/paquetes de otros>; `tests/acceptance/**`.
+**Tests:** `<comando rápido>` mientras iteras; `.claude/check.sh` antes de entregar (el hook lo vuelve a correr).
+**Recursos:** <runners/CI/credenciales de test: cómo, y qué NO tocar (live, secretos, despliegues)>.
+Si algo del código o de la API real choca con la spec, para y explícalo con fichero:línea y tu propuesta.
+**Informe (≤ 400 palabras):** ficheros, resumen literal de tests, SHA, desviaciones con su porqué, y en la última
+línea `REPO: <ruta absoluta del worktree>`.
 ```
 
-(Repeat for hypotheses B, C, etc.)
-
----
-
-## Pattern 4: Research & Implement (Throughput)
-
-**Step 1 — Create team:**
-```
-TeamCreate(team_name: "research-build", description: "Research and implement [topic]")
-```
-
-**Step 2 — Spawn researcher first** (can run in background):
-```
-Agent(
-  description: "Research [topic]",
-  team_name: "research-build",
-  name: "researcher",
-  model: "sonnet",
-  subagent_type: "Explore",
-  prompt: "Investigate [topic/approaches] for [goal].
-    Analyze the codebase: check [relevant dirs] for patterns.
-    Document in docs/research/topic.md: pros/cons, recommendation,
-    implementation outline, and key decisions.
-    You own docs/research/ exclusively.
-    When done, mark your task as completed via TaskUpdate
-    and DM 'implementer' that research is ready."
-)
-```
-
-**Step 3 — Spawn implementer after research completes:**
-```
-Agent(
-  description: "Implement recommendation",
-  team_name: "research-build",
-  name: "implementer",
-  model: "sonnet",
-  mode: "plan",
-  prompt: "Read the research at docs/research/topic.md and implement
-    the recommended approach in [target directory].
-    If anything is unclear, DM 'researcher' for clarification.
-    You own [target directory] exclusively.
-    Present your plan first and wait for approval.
-    When done, mark your task as completed via TaskUpdate."
-)
-```
-
----
-
-## Pattern 5: QA Swarm (Perspective)
-
-**Step 1 — Create team:**
-```
-TeamCreate(team_name: "qa-swarm", description: "QA for [app] at [URL]")
-```
-
-**Step 2 — Spawn testers:**
+## Revisor independiente (fase 7)
 
 ```
-Agent(
-  description: "Functional testing",
-  team_name: "qa-swarm",
-  name: "functional-tester",
-  model: "sonnet",
-  prompt: "Test [core user flows] at [http://localhost:PORT].
-    Document: what was tested, reproduction steps for issues,
-    severity (blocker/major/minor/cosmetic), evidence.
-    When done, mark your task as completed via TaskUpdate."
-)
+subagent_type: feature-dev:code-reviewer   (o general-purpose sin contexto)
+
+Revisa el diff <base>..<rama> de <repo> contra la spec <ruta>. No sabes nada de cómo se construyó, y es a propósito.
+Busca: invariantes que el código no cumple, contratos que no coinciden con la spec (campos, códigos, firmas), datos
+sensibles que se guardan o se registran, caminos de error que dejan el sistema a medias, y tests que no prueban lo
+que dicen. Cada hallazgo con fichero:línea, la cita de la spec y un escenario concreto que falla. Sin estilo.
 ```
 
-(Repeat for edge-case tester, accessibility tester, etc.)
+Después, un segundo agente verifica cada hallazgo antes de arreglarlo: los revisores también inventan.
 
----
+## Mapa de solo lectura (fase 1)
 
-## Lead Control Snippets
-
-Append these instructions to any spawn prompt as needed:
-
-**Coordinator-only Lead** (prompt convention, not system enforcement):
 ```
-Do not write any code yourself.
-Only coordinate, assign tasks, and synthesize results from teammates.
-```
+subagent_type: Explore
 
-**Cost control:**
-```
-Use Sonnet for all teammates. Maximum [N] teammates.
-Send shutdown_request to teammates immediately after they complete.
+Solo lectura. Repo: <ruta> (lee de <rama>). Objetivo: voy a escribir una spec para <…>. Mapea con precisión
+(fichero:línea) y devuelve un informe de ≤ 900 palabras con: <10 preguntas concretas: rutas, auth, persistencia,
+funciones reutilizables con su firma, tests y cómo se corren, CI, deploy, versiones de SDK, plantillas existentes>.
+No propongas diseño: solo hechos con referencias.
 ```
 
-**Staged execution:**
+## Perspectiva: revisión multi-lente / hipótesis rivales
+
 ```
-Phase 1: Spawn [teammates A, B]. Wait for completion.
-Phase 2: Based on Phase 1 results, spawn [teammates C, D] only if needed.
-Do not spawn all teammates at once.
+name: <lente-seguridad> (uno por lente; 3-5 agentes)
+
+Eres el investigador de la lente <X> sobre <objeto>. Los demás investigadores son <nombres y lentes>. Trabaja solo
+con evidencia (fichero:línea, consulta, log). Cuando encuentres algo que apoye o contradiga la hipótesis de otro,
+mándaselo con SendMessage, con la evidencia. Entrega: hallazgos con evidencia y confianza, y qué refutaste de los
+demás.
 ```
 
-**Convergence forcing (Perspective teams):**
-```
-After all teammates report, identify areas of agreement and disagreement.
-For disagreements, ask the relevant teammates to provide additional evidence.
-Only synthesize when consensus is reached or evidence clearly favors one position.
-```
+El PM sintetiza solo cuando todos han entregado, y cierra cada agente con `TaskStop`.
